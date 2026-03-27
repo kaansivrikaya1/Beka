@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#922B21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IronYard">
+<title>IronYard – Junkyard Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rust:#C0392B;--rust-dark:#922B21;--rust-light:#E74C3C;
+    --steel:#1a1e2e;--steel-mid:#242840;--steel-light:#2e3452;
+    --steel-border:#3a4068;--chrome:#BDC3C7;--chrome-dim:#7F8C8D;
+    --gold:#F39C12;--green:#27AE60;--white:#ECF0F1;
+    --text-dim:#95A5A6;--card-bg:#1e2235;--input-bg:#151828;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Barlow',sans-serif;background:var(--steel);color:var(--white);min-height:100vh;overflow-x:hidden;}
+
+#syncBar{background:var(–steel-mid);border-bottom:1px solid var(–steel-border);padding:5px 16px;display:flex;align-items:center;gap:8px;font-size:11px;font-family:‘Barlow Condensed’,sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(–chrome-dim);flex-shrink:0;}
+.sync-dot.connected{background:var(–green);box-shadow:0 0 6px var(–green);}
+.sync-dot.syncing{background:var(–gold);animation:pulse 1s infinite;}
+.sync-dot.error{background:var(–rust-light);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+header{background:linear-gradient(135deg,var(–rust-dark) 0%,#7B241C 100%);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,0.5);}
+.logo{font-family:‘Barlow Condensed’,sans-serif;font-weight:900;font-size:26px;letter-spacing:2px;color:var(–white);text-transform:uppercase;}
+.logo span{color:#FFD700;}
+.header-stats{display:flex;gap:16px;font-family:‘Barlow Condensed’,sans-serif;font-size:13px;font-weight:600;color:rgba(255,255,255,0.75);}
+.header-stats strong{color:#FFD700;font-size:15px;display:block;}
+
+nav{background:var(–steel-mid);border-bottom:2px solid var(–rust);display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;position:sticky;top:56px;z-index:99;}
+nav::-webkit-scrollbar{display:none;}
+.nav-btn{font-family:‘Barlow Condensed’,sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;padding:12px 20px;color:var(–chrome-dim);background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;transition:all 0.2s;flex-shrink:0;}
+.nav-btn.active{color:var(–white);border-bottom-color:var(–rust);background:rgba(192,57,43,0.1);}
+
+main{padding:16px;max-width:900px;margin:0 auto;}
+.panel{display:none;}.panel.active{display:block;}
+
+.card{background:var(–card-bg);border:1px solid var(–steel-border);border-radius:10px;padding:16px;margin-bottom:14px;}
+.card-title{font-family:‘Barlow Condensed’,sans-serif;font-weight:800;font-size:18px;letter-spacing:1px;text-transform:uppercase;color:var(–rust-light);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.form-row.full{grid-template-columns:1fr;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(–chrome-dim);}
+input,select,textarea{background:var(–input-bg);border:1px solid var(–steel-border);border-radius:6px;color:var(–white);font-family:‘Barlow’,sans-serif;font-size:15px;padding:10px 12px;width:100%;transition:border-color 0.2s;-webkit-appearance:none;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(–rust);box-shadow:0 0 0 2px rgba(192,57,43,0.2);}
+select option{background:var(–steel-mid);}
+textarea{resize:vertical;min-height:80px;}
+
+.btn{font-family:‘Barlow Condensed’,sans-serif;font-weight:700;font-size:15px;letter-spacing:1px;text-transform:uppercase;padding:11px 20px;border-radius:6px;border:none;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(–rust);color:white;}
+.btn-primary:hover{background:var(–rust-light);}
+.btn-secondary{background:var(–steel-light);color:var(–white);border:1px solid var(–steel-border);}
+.btn-success{background:var(–green);color:white;}
+.btn-gold{background:var(–gold);color:#1a1a1a;}
+.btn-sm{padding:7px 12px;font-size:12px;}
+.btn-full{width:100%;justify-content:center;}
+
+.vin-input-wrap{display:flex;gap:8px;align-items:stretch;}
+.vin-input-wrap input{font-family:‘Barlow Condensed’,sans-serif;font-size:20px;letter-spacing:3px;font-weight:700;text-transform:uppercase;}
+.vin-result{background:var(–input-bg);border:1px solid var(–green);border-radius:8px;padding:14px;margin-top:12px;display:none;}
+.vin-result.show{display:block;}
+.vin-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.vin-field{font-size:13px;}
+.vin-field span{color:var(–chrome-dim);font-size:11px;display:block;text-transform:uppercase;}
+.vin-field strong{color:var(–green);font-size:15px;font-family:‘Barlow Condensed’,sans-serif;font-weight:700;}
+
+.vehicle-card{background:var(–card-bg);border:1px solid var(–steel-border);border-radius:10px;padding:14px;margin-bottom:12px;cursor:pointer;transition:all 0.2s;border-left:4px solid var(–steel-border);}
+.vehicle-card:hover{border-left-color:var(–rust);}
+.vehicle-card.profit{border-left-color:var(–green);}
+.vehicle-card.loss{border-left-color:var(–rust);}
+.vehicle-card.brk{border-left-color:var(–gold);}
+.vc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.vc-title{font-family:‘Barlow Condensed’,sans-serif;font-weight:800;font-size:20px;line-height:1.1;}
+.vc-vin{font-size:11px;color:var(–chrome-dim);font-family:monospace;letter-spacing:1px;}
+.profit-badge{font-family:‘Barlow Condensed’,sans-serif;font-weight:700;font-size:16px;padding:4px 10px;border-radius:20px;white-space:nowrap;}
+.profit-badge.pos{background:rgba(39,174,96,0.2);color:var(–green);border:1px solid rgba(39,174,96,0.3);}
+.profit-badge.neg{background:rgba(192,57,43,0.2);color:var(–rust-light);border:1px solid rgba(192,57,43,0.3);}
+.profit-badge.zero{background:rgba(243,156,18,0.2);color:var(–gold);border:1px solid rgba(243,156,18,0.3);}
+.vc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:12px;}
+.vc-stat{text-align:center;}
+.vc-stat span{color:var(–chrome-dim);display:block;font-size:10px;text-transform:uppercase;}
+.vc-stat strong{font-family:‘Barlow Condensed’,sans-serif;font-size:15px;}
+
+.status-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:4px;font-family:‘Barlow Condensed’,sans-serif;}
+.tag-active{background:rgba(39,174,96,0.2);color:var(–green);}
+.tag-crushed{background:rgba(192,57,43,0.15);color:var(–rust-light);}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.modal-overlay.show{display:flex;align-items:flex-start;justify-content:center;padding:16px;}
+.modal{background:var(–steel-mid);border:1px solid var(–steel-border);border-radius:14px;width:100%;max-width:600px;margin:auto;overflow:hidden;animation:slideUp 0.25s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.modal-header{background:linear-gradient(135deg,var(–rust-dark),#6E2F2F);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+.modal-title{font-family:‘Barlow Condensed’,sans-serif;font-weight:900;font-size:22px;letter-spacing:1px;text-transform:uppercase;}
+.modal-close{background:rgba(255,255,255,0.1);border:none;color:white;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.modal-body{padding:20px;}
+
+.profit-summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+.profit-box{background:var(–input-bg);border-radius:8px;padding:12px;text-align:center;border:1px solid var(–steel-border);}
+.profit-box label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(–chrome-dim);margin-bottom:4px;display:block;}
+.profit-box .amount{font-family:‘Barlow Condensed’,sans-serif;font-size:26px;font-weight:800;}
+.net-pos .amount{color:var(–green);}
+.net-neg .amount{color:var(–rust-light);}
+.net-zero .amount{color:var(–gold);}
+
+.parts-table{width:100%;border-collapse:collapse;margin-top:8px;}
+.parts-table th{font-family:‘Barlow Condensed’,sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(–chrome-dim);padding:8px 6px;border-bottom:1px solid var(–steel-border);text-align:left;}
+.parts-table td{padding:10px 6px;border-bottom:1px solid rgba(58,64,104,0.5);font-size:14px;}
+.parts-table tr:last-child td{border-bottom:none;}
+
+.search-bar{position:relative;margin-bottom:14px;}
+.search-bar input{padding-left:40px;font-size:16px;}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(–chrome-dim);font-size:18px;}
+
+.invoice-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(–steel-border);}
+.invoice-item:last-child{border-bottom:none;}
+.invoice-total{background:var(–rust);border-radius:8px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-top:12px;}
+.invoice-total span{font-family:‘Barlow Condensed’,sans-serif;font-weight:900;font-size:20px;}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(–chrome-dim);}
+.empty-state .icon{font-size:48px;margin-bottom:12px;}
+.empty-state p{font-size:14px;}
+.divider{height:1px;background:var(–steel-border);margin:14px 0;}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.section-title{font-family:‘Barlow Condensed’,sans-serif;font-weight:800;font-size:20px;letter-spacing:1px;text-transform:uppercase;color:var(–chrome);}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:var(–green);color:white;font-family:‘Barlow Condensed’,sans-serif;font-weight:700;font-size:16px;letter-spacing:1px;padding:12px 24px;border-radius:30px;z-index:500;transition:transform 0.3s ease;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.error{background:var(–rust);}
+
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#loadScreen{position:fixed;inset:0;background:var(–steel);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;}
+.load-logo{font-family:‘Barlow Condensed’,sans-serif;font-weight:900;font-size:48px;letter-spacing:4px;color:var(–white);}
+.load-logo span{color:#FFD700;}
+.load-bar{width:200px;height:3px;background:var(–steel-border);border-radius:3px;overflow:hidden;}
+.load-fill{height:100%;background:var(–rust);border-radius:3px;animation:loadAnim 1.5s ease-in-out infinite;}
+@keyframes loadAnim{0%{width:0%}60%{width:80%}100%{width:100%}}
+.load-sub{color:var(–chrome-dim);font-size:13px;letter-spacing:2px;text-transform:uppercase;font-family:‘Barlow Condensed’,sans-serif;}
+
+/* Install banner */
+#installBanner{display:none;background:linear-gradient(135deg,#1a3a1a,#1e2235);border:1px solid var(–green);border-radius:10px;padding:14px 16px;margin:12px 16px;align-items:center;gap:12px;}
+#installBanner.show{display:flex;}
+#installBanner p{flex:1;font-size:13px;color:var(–chrome);line-height:1.4;}
+#installBanner strong{color:var(–green);}
+
+@media(max-width:400px){
+.form-row{grid-template-columns:1fr;}
+.vc-stats{grid-template-columns:repeat(2,1fr);}
+.profit-summary{grid-template-columns:1fr;}
+.vin-result-grid{grid-template-columns:1fr;}
+.header-stats{display:none;}
+}
+</style>
+
+</head>
+<body>
+
+<div id="loadScreen">
+  <div class="load-logo">Iron<span>Yard</span></div>
+  <div class="load-bar"><div class="load-fill"></div></div>
+  <div class="load-sub">Connecting to cloud…</div>
+</div>
+
+<div id="syncBar">
+  <div class="sync-dot" id="syncDot"></div>
+  <span id="syncStatus">Connecting…</span>
+</div>
+
+<!-- Install to Home Screen Banner -->
+
+<div id="installBanner">
+  <span style="font-size:28px;">📲</span>
+  <p><strong>Add to Home Screen</strong> for the full app experience — tap Share → "Add to Home Screen" (iPhone) or the menu → "Install App" (Android)</p>
+  <button class="btn btn-success btn-sm" onclick="document.getElementById('installBanner').classList.remove('show')">Got it</button>
+</div>
+
+<header>
+  <div class="logo">Iron<span>Yard</span></div>
+  <div class="header-stats">
+    <div><strong id="hTotalCars">0</strong>Vehicles</div>
+    <div><strong id="hTotalProfit">$0</strong>Net Profit</div>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="switchTab('intake',this)">⚙ Intake</button>
+  <button class="nav-btn" onclick="switchTab('inventory',this)">🚗 Inventory</button>
+  <button class="nav-btn" onclick="switchTab('parts',this)">🔩 Parts</button>
+  <button class="nav-btn" onclick="switchTab('sales',this)">💰 Sales</button>
+  <button class="nav-btn" onclick="switchTab('search',this)">🔍 Search</button>
+</nav>
+
+<main>
+
+  <!-- INTAKE -->
+
+  <div class="panel active" id="tab-intake">
+    <div class="card">
+      <div class="card-title">🔎 VIN Decoder</div>
+      <div class="vin-input-wrap">
+        <input type="text" id="vinInput" maxlength="17" placeholder="Enter or scan VIN…" oninput="this.value=this.value.toUpperCase()">
+        <button class="btn btn-primary" onclick="decodeVIN()" id="decodeBtn">DECODE</button>
+      </div>
+      <p style="font-size:11px;color:var(--chrome-dim);margin-top:6px;">Enter the 17-character VIN from the dash or door jamb</p>
+      <div class="vin-result" id="vinResult">
+        <div class="vin-result-grid" id="vinFields"></div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--steel-border)">
+          <div class="form-row">
+            <div class="form-group"><label>Purchase Price</label><input type="number" id="purchasePrice" placeholder="0.00" min="0" step="0.01"></div>
+            <div class="form-group"><label>Condition</label><select id="vehicleCondition"><option>Good</option><option>Fair</option><option>Poor</option><option>Parts Only</option></select></div>
+          </div>
+          <div class="form-row full"><div class="form-group"><label>Location in Yard</label><input type="text" id="yardLocation" placeholder="e.g. Row 3, Spot 12"></div></div>
+          <div class="form-row full"><div class="form-group"><label>Notes</label><textarea id="vehicleNotes" placeholder="Damage, missing parts, special notes…"></textarea></div></div>
+          <button class="btn btn-success btn-full" onclick="addVehicle()" style="margin-top:4px;">✓ ADD TO INVENTORY</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Recent Intakes</div>
+      <div id="recentIntakes"><div class="empty-state"><div class="icon">🚘</div><p>No vehicles yet.</p></div></div>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+
+  <div class="panel" id="tab-inventory">
+    <div class="section-header">
+      <div class="section-title">All Vehicles</div>
+      <select id="inventoryFilter" onchange="renderInventory()" style="width:auto;font-size:13px;padding:6px 10px;">
+        <option value="all">All</option><option value="active">Active</option><option value="crushed">Crushed</option>
+      </select>
+    </div>
+    <div id="inventoryList"></div>
+  </div>
+
+  <!-- PARTS -->
+
+  <div class="panel" id="tab-parts">
+    <div class="card">
+      <div class="card-title">🔩 Add Part to Vehicle</div>
+      <div class="form-row">
+        <div class="form-group"><label>Vehicle</label><select id="partVehicle"><option value="">— Select Vehicle —</option></select></div>
+        <div class="form-group"><label>Part Name</label><select id="partNameSelect" onchange="syncPartName()"><option value="">— Select Part —</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Custom Part Name</label><input type="text" id="partNameCustom" placeholder="Or type custom…"></div>
+        <div class="form-group"><label>Asking Price ($)</label><input type="number" id="partPrice" placeholder="0.00" min="0" step="0.01"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Condition</label><select id="partCondition"><option>Good</option><option>Fair</option><option>Poor</option><option>Core Only</option></select></div>
+        <div class="form-group"><label>Notes</label><input type="text" id="partNotes" placeholder="Color, miles, etc."></div>
+      </div>
+      <button class="btn btn-success btn-full" onclick="addPart()">+ ADD PART TO INVENTORY</button>
+    </div>
+    <div class="section-header">
+      <div class="section-title" id="partsCountTitle">Parts</div>
+      <select id="partsFilter" onchange="renderParts()" style="width:auto;font-size:13px;padding:6px 10px;">
+        <option value="available">Available</option><option value="sold">Sold</option><option value="all">All</option>
+      </select>
+    </div>
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="partsSearch" placeholder="Search part, make, model, year…" oninput="renderParts()">
+    </div>
+    <div id="partsList"></div>
+  </div>
+
+  <!-- SALES -->
+
+  <div class="panel" id="tab-sales">
+    <div class="card">
+      <div class="card-title">💵 New Sale / Invoice</div>
+      <div class="form-row">
+        <div class="form-group"><label>Customer Name</label><input type="text" id="custName" placeholder="John Smith"></div>
+        <div class="form-group"><label>Phone</label><input type="tel" id="custPhone" placeholder="555-000-0000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Vehicle</label><select id="saleVehicle"><option value="">— Select Vehicle —</option></select></div>
+        <div class="form-group"><label>Part</label><select id="salePart"><option value="">— Select Part —</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Custom Part</label><input type="text" id="salePartCustom" placeholder="Or type custom"></div>
+        <div class="form-group"><label>Sale Price ($)</label><input type="number" id="salePrice" placeholder="0.00" min="0" step="0.01"></div>
+      </div>
+      <div id="invoiceItems" style="margin:10px 0;"></div>
+      <button class="btn btn-secondary btn-full" onclick="addInvoiceLine()" style="margin-bottom:10px;">+ Add Line Item</button>
+      <div class="invoice-total" id="invoiceTotalBar" style="display:none"><span>TOTAL</span><span id="invoiceTotalAmt">$0.00</span></div>
+      <button class="btn btn-gold btn-full" onclick="completeSale()" style="margin-top:10px;">⚡ COMPLETE SALE</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📜 Sale History</div>
+      <div id="saleHistory"></div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+
+  <div class="panel" id="tab-search">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search VIN, make, model, year, part…" oninput="doSearch()" style="font-size:16px;">
+    </div>
+    <div id="searchResults"></div>
+  </div>
+
+</main>
+
+<!-- VEHICLE MODAL -->
+
+<div class="modal-overlay" id="vehicleModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalCarName">Vehicle</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body"><div id="modalContent"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ── FIREBASE ────────────────────────────────────────────────
+const app = initializeApp({
+  apiKey:"AIzaSyAgEyR-2MagG5gOv5elsI91zJRcGBJLHW4",
+  authDomain:"beka-scrap.firebaseapp.com",
+  projectId:"beka-scrap",
+  storageBucket:"beka-scrap.firebasestorage.app",
+  messagingSenderId:"578398846916",
+  appId:"1:578398846916:web:e23cf7a4f7f32542e22e91"
+});
+const fs = getFirestore(app);
+
+// ── STATE ───────────────────────────────────────────────────
+let vehicles=[], sales=[], parts=[];
+let decodedVIN=null, currentInvoice=[];
+
+// ── SYNC STATUS ─────────────────────────────────────────────
+function setSyncStatus(state,msg){
+  document.getElementById('syncDot').className='sync-dot '+state;
+  document.getElementById('syncStatus').textContent=msg;
+}
+
+// ── LIVE LISTENERS ──────────────────────────────────────────
+let loaded={v:false,s:false,p:false};
+function checkLoaded(){
+  if(loaded.v&&loaded.s&&loaded.p){
+    document.getElementById('loadScreen').style.display='none';
+    setSyncStatus('connected','Live · All devices synced');
+    // Show install banner once
+    if(!localStorage.getItem('iy_banner_shown')){
+      document.getElementById('installBanner').classList.add('show');
+      localStorage.setItem('iy_banner_shown','1');
+    }
+    refreshAll();
+  }
+}
+
+onSnapshot(query(collection(fs,'vehicles'),orderBy('createdAt','desc')),snap=>{
+  vehicles=snap.docs.map(d=>({id:d.id,...d.data()}));
+  loaded.v=true; checkLoaded(); refreshAll();
+},()=>setSyncStatus('error','Sync error – check connection'));
+
+onSnapshot(query(collection(fs,'sales'),orderBy('createdAt','desc')),snap=>{
+  sales=snap.docs.map(d=>({id:d.id,...d.data()}));
+  loaded.s=true; checkLoaded(); refreshAll();
+});
+
+onSnapshot(query(collection(fs,'parts'),orderBy('createdAt','desc')),snap=>{
+  parts=snap.docs.map(d=>({id:d.id,...d.data()}));
+  loaded.p=true; checkLoaded(); refreshAll();
+});
+
+function refreshAll(){
+  updateHeader();
+  renderRecentIntakes();
+  renderInventory();
+  renderParts();
+  renderSaleHistory();
+  rebuildDropdowns();
+}
+
+// ── TABS ────────────────────────────────────────────────────
+window.switchTab=function(tab,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(tab==='parts'){buildPartVehicleDD();buildPartsNameDD();}
+};
+
+// ── VIN DECODE ──────────────────────────────────────────────
+window.decodeVIN=async function(){
+  const vin=document.getElementById('vinInput').value.trim().toUpperCase();
+  if(vin.length!==17){showToast('Enter a valid 17-character VIN',true);return;}
+  const btn=document.getElementById('decodeBtn');
+  btn.innerHTML='<span class="spinner"></span>';btn.disabled=true;
+  try{
+    const r=await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/${vin}?format=json`);
+    const j=await r.json();
+    const res=j.Results;
+    const g=v=>{const r=res.find(x=>x.Variable===v);return r&&r.Value&&r.Value!=='null'&&r.Value!=='0'?r.Value:'—';};
+    decodedVIN={
+      vin,year:g('Model Year'),make:g('Make'),model:g('Model'),trim:g('Trim'),
+      body:g('Body Class'),
+      engine:g('Displacement (L)')!=='—'?g('Displacement (L)')+'L '+g('Engine Configuration'):g('Engine Configuration'),
+      fuel:g('Fuel Type - Primary'),drive:g('Drive Type')
+    };
+    document.getElementById('vinFields').innerHTML=[
+      ['Year',decodedVIN.year],['Make',decodedVIN.make],['Model',decodedVIN.model],
+      ['Trim',decodedVIN.trim],['Body',decodedVIN.body],['Engine',decodedVIN.engine],
+      ['Fuel',decodedVIN.fuel],['Drive',decodedVIN.drive]
+    ].map(([l,v])=>`<div class="vin-field"><span>${l}</span><strong>${v}</strong></div>`).join('');
+    document.getElementById('vinResult').classList.add('show');
+    showToast('✓ VIN Decoded!');
+  }catch(e){showToast('Could not decode VIN. Check internet.',true);}
+  btn.innerHTML='DECODE';btn.disabled=false;
+};
+
+// ── ADD VEHICLE ─────────────────────────────────────────────
+window.addVehicle=async function(){
+  if(!decodedVIN){showToast('Decode a VIN first',true);return;}
+  if(vehicles.find(v=>v.vin===decodedVIN.vin)){showToast('VIN already in inventory!',true);return;}
+  const price=parseFloat(document.getElementById('purchasePrice').value)||0;
+  setSyncStatus('syncing','Saving…');
+  await addDoc(collection(fs,'vehicles'),{
+    ...decodedVIN,purchasePrice:price,
+    condition:document.getElementById('vehicleCondition').value,
+    location:document.getElementById('yardLocation').value,
+    notes:document.getElementById('vehicleNotes').value,
+    status:'active',dateAdded:new Date().toLocaleDateString(),
+    createdAt:serverTimestamp()
+  });
+  ['vinInput','purchasePrice','yardLocation','vehicleNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('vinResult').classList.remove('show');
+  decodedVIN=null;
+  showToast('✓ Vehicle added!');
+};
+
+// ── RENDER RECENT INTAKES ───────────────────────────────────
+function renderRecentIntakes(){
+  const el=document.getElementById('recentIntakes');
+  if(!el)return;
+  if(!vehicles.length){el.innerHTML='<div class="empty-state"><div class="icon">🚘</div><p>No vehicles yet. Decode a VIN above.</p></div>';return;}
+  el.innerHTML=vehicles.slice(0,5).map(v=>`
+    <div class="vehicle-card" onclick="openVehicle('${v.id}')">
+      <div class="vc-header">
+        <div><div class="vc-title">${v.year} ${v.make} ${v.model}</div><div class="vc-vin">${v.vin}</div></div>
+        <span class="status-tag tag-${v.status}">${v.status}</span>
+      </div>
+      <div style="font-size:12px;color:var(--chrome-dim)">Added ${v.dateAdded}${v.location?' · '+v.location:''}</div>
+    </div>`).join('');
+}
+
+// ── RENDER INVENTORY ────────────────────────────────────────
+function renderInventory(){
+  const filter=document.getElementById('inventoryFilter')?.value||'all';
+  const list=filter==='all'?vehicles:vehicles.filter(v=>v.status===filter);
+  const el=document.getElementById('inventoryList');
+  if(!el)return;
+  if(!list.length){el.innerHTML='<div class="empty-state"><div class="icon">🏭</div><p>No vehicles found.</p></div>';return;}
+  el.innerHTML=list.map(v=>{
+    const rev=carRevenue(v.id),profit=rev-(v.purchasePrice||0);
+    const cls=profit>0?'profit':profit<0?'loss':'brk';
+    const bc=profit>0?'pos':profit<0?'neg':'zero';
+    const sold=sales.filter(s=>s.vehicleId===v.id).reduce((a,s)=>a+(s.items||[]).length,0);
+    return `<div class="vehicle-card ${cls}" onclick="openVehicle('${v.id}')">
+      <div class="vc-header">
+        <div><div class="vc-title">${v.year} ${v.make} ${v.model}</div><div class="vc-vin">${v.vin}</div></div>
+        <div class="profit-badge ${bc}">${profit>=0?'+':''}$${Math.abs(profit).toFixed(0)}</div>
+      </div>
+      <div class="vc-stats">
+        <div class="vc-stat"><span>Paid</span><strong>$${(v.purchasePrice||0).toFixed(0)}</strong></div>
+        <div class="vc-stat"><span>Revenue</span><strong>$${rev.toFixed(0)}</strong></div>
+        <div class="vc-stat"><span>Parts Sold</span><strong>${sold}</strong></div>
+        <div class="vc-stat"><span>Location</span><strong style="font-size:12px">${v.location||'—'}</strong></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── VEHICLE MODAL ───────────────────────────────────────────
+window.openVehicle=function(id){
+  const v=vehicles.find(x=>x.id===id);if(!v)return;
+  const rev=carRevenue(id),profit=rev-(v.purchasePrice||0);
+  const pcls=profit>0?'net-pos':profit<0?'net-neg':'net-zero';
+  const plabel=profit>0?'PROFIT':profit<0?'LOSS':'BREAK EVEN';
+  const allParts=[];
+  sales.filter(s=>s.vehicleId===id).forEach(s=>(s.items||[]).forEach(i=>allParts.push({...i,customer:s.customerName,date:s.date})));
+  const rows=allParts.length?allParts.map(p=>`<tr>
+    <td>${p.partName}</td>
+    <td style="color:var(--green);font-family:'Barlow Condensed',sans-serif;font-weight:700">$${parseFloat(p.price).toFixed(2)}</td>
+    <td style="color:var(--chrome-dim);font-size:12px">${p.customer||'—'}</td>
+    <td style="color:var(--chrome-dim);font-size:12px">${p.date}</td>
+  </tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--chrome-dim);padding:20px">No parts sold yet</td></tr>';
+  document.getElementById('modalCarName').textContent=`${v.year} ${v.make} ${v.model}`;
+  document.getElementById('modalContent').innerHTML=`
+    <div style="font-size:12px;color:var(--chrome-dim);margin-bottom:14px;font-family:monospace;letter-spacing:1px">${v.vin}</div>
+    <div class="profit-summary">
+      <div class="profit-box"><label>Purchased For</label><div class="amount" style="color:var(--rust-light)">$${(v.purchasePrice||0).toFixed(2)}</div></div>
+      <div class="profit-box"><label>Total Revenue</label><div class="amount" style="color:var(--chrome)">$${rev.toFixed(2)}</div></div>
+      <div class="profit-box ${pcls}" style="grid-column:1/-1"><label>${plabel}</label><div class="amount">${profit>=0?'+':'-'}$${Math.abs(profit).toFixed(2)}</div></div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;text-transform:uppercase;color:var(--chrome);margin-bottom:10px">Parts Sold (${allParts.length})</div>
+    <div style="overflow-x:auto"><table class="parts-table"><thead><tr><th>Part</th><th>Price</th><th>Customer</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="divider"></div>
+    <div style="font-size:12px;color:var(--chrome-dim);line-height:2">
+      <div>📅 Added: <strong style="color:var(--chrome)">${v.dateAdded}</strong></div>
+      <div>📍 Location: <strong style="color:var(--chrome)">${v.location||'—'}</strong></div>
+      <div>⚙️ Engine: <strong style="color:var(--chrome)">${v.engine||'—'}</strong></div>
+      <div>🔋 Fuel: <strong style="color:var(--chrome)">${v.fuel||'—'}</strong></div>
+      <div>🛞 Drive: <strong style="color:var(--chrome)">${v.drive||'—'}</strong></div>
+      <div>📝 Notes: <strong style="color:var(--chrome)">${v.notes||'—'}</strong></div>
+    </div>
+    <div class="divider"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn btn-secondary btn-sm" onclick="toggleStatus('${id}')">${v.status==='active'?'🗜 Mark Crushed':'♻ Mark Active'}</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal();switchTab('sales',document.querySelectorAll('.nav-btn')[3])">💰 Sell Part</button>
+    </div>`;
+  document.getElementById('vehicleModal').classList.add('show');
+};
+window.closeModal=function(){document.getElementById('vehicleModal').classList.remove('show');};
+document.getElementById('vehicleModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+window.toggleStatus=async function(id){
+  const v=vehicles.find(x=>x.id===id);if(!v)return;
+  await updateDoc(doc(fs,'vehicles',id),{status:v.status==='active'?'crushed':'active'});
+  closeModal();showToast('Status updated');
+};
+
+// ── PARTS ───────────────────────────────────────────────────
+const PARTS=['Engine','Transmission','Transfer Case','Differential (Front)','Differential (Rear)','Door (Driver Front)','Door (Passenger Front)','Door (Driver Rear)','Door (Passenger Rear)','Hood','Trunk Lid / Hatch','Bumper (Front)','Bumper (Rear)','Fender (Driver)','Fender (Passenger)','Quarter Panel (Driver)','Quarter Panel (Passenger)','Headlight (Driver)','Headlight (Passenger)','Taillight (Driver)','Taillight (Passenger)','Fog Light (Driver)','Fog Light (Passenger)','Grille','Radiator Support','Alternator','Starter Motor','Water Pump','Radiator','AC Compressor','AC Condenser','Power Steering Pump','Power Steering Rack','Brake Caliper (Front Driver)','Brake Caliper (Front Passenger)','Brake Caliper (Rear Driver)','Brake Caliper (Rear Passenger)','Brake Master Cylinder','ABS Module','Axle Shaft (Front Driver)','Axle Shaft (Front Passenger)','CV Axle (Front)','CV Axle (Rear)','Drive Shaft (Front)','Drive Shaft (Rear)','Wheel Hub / Bearing','Spindle / Knuckle','Control Arm (Upper)','Control Arm (Lower)','Strut / Shock (Front)','Strut / Shock (Rear)','Coil Spring','Sway Bar','Tie Rod End','Seat (Driver Front)','Seat (Passenger Front)','Seat (Rear)','Dashboard / Dash Pad','Center Console','Steering Wheel','Steering Column','Instrument Cluster','Door Panel (Driver Front)','Door Panel (Passenger Front)','Door Panel (Driver Rear)','Door Panel (Passenger Rear)','Rim / Wheel','Tire','Battery','ECM / Engine Computer','TCM / Transmission Computer','BCM / Body Control Module','Fuel Pump','Fuel Tank','Fuel Injector','Throttle Body','Mass Air Flow Sensor','O2 Sensor','ABS Sensor','Catalytic Converter','Exhaust Manifold','Intake Manifold','Valve Cover','Oil Pan','Timing Cover','Cylinder Head','Engine Block','Turbocharger','Supercharger','Intercooler','Mirror (Driver)','Mirror (Passenger)','Window Glass (Windshield)','Window Glass (Rear)','Window Glass (Driver Door)','Window Glass (Passenger Door)','Sunroof Assembly','Wiper Motor','Window Motor (Driver)','Window Motor (Passenger)','Door Handle (Exterior Driver)','Door Handle (Exterior Passenger)','Tail Gate','Spare Tire','Jack & Tools','Other / Custom'];
+
+function buildPartVehicleDD(){
+  const s=document.getElementById('partVehicle');if(!s)return;
+  s.innerHTML='<option value="">— Select Vehicle —</option>'+vehicles.filter(v=>v.status==='active').map(v=>`<option value="${v.id}">${v.year} ${v.make} ${v.model} (…${v.vin.slice(-4)})</option>`).join('');
+}
+function buildPartsNameDD(){
+  const s=document.getElementById('partNameSelect');if(!s)return;
+  s.innerHTML='<option value="">— Select Part —</option>'+PARTS.map(p=>`<option>${p}</option>`).join('');
+}
+window.syncPartName=function(){
+  const v=document.getElementById('partNameSelect').value;
+  if(v&&v!=='Other / Custom')document.getElementById('partNameCustom').value='';
+};
+window.addPart=async function(){
+  const vid=document.getElementById('partVehicle').value;
+  const ps=document.getElementById('partNameSelect').value;
+  const pc=document.getElementById('partNameCustom').value.trim();
+  const price=parseFloat(document.getElementById('partPrice').value);
+  const partName=pc||ps;
+  if(!vid){showToast('Select a vehicle',true);return;}
+  if(!partName){showToast('Enter a part name',true);return;}
+  if(!price||price<=0){showToast('Enter a valid price',true);return;}
+  setSyncStatus('syncing','Saving…');
+  await addDoc(collection(fs,'parts'),{
+    vehicleId:vid,partName,price,
+    condition:document.getElementById('partCondition').value,
+    notes:document.getElementById('partNotes').value.trim(),
+    status:'available',dateAdded:new Date().toLocaleDateString(),
+    createdAt:serverTimestamp()
+  });
+  ['partNameSelect','partNameCustom','partPrice','partNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  showToast(`✓ ${partName} added!`);
+};
+function renderParts(){
+  const filter=document.getElementById('partsFilter')?.value||'available';
+  const q=(document.getElementById('partsSearch')?.value||'').toLowerCase();
+  let list=parts;
+  if(filter==='available')list=list.filter(p=>p.status==='available');
+  else if(filter==='sold')list=list.filter(p=>p.status==='sold');
+  if(q)list=list.filter(p=>{
+    const v=vehicles.find(x=>x.id===p.vehicleId);
+    const vn=v?`${v.year} ${v.make} ${v.model}`:'';
+    return p.partName.toLowerCase().includes(q)||vn.toLowerCase().includes(q)||(p.notes||'').toLowerCase().includes(q);
+  });
+  const avail=parts.filter(p=>p.status==='available').length;
+  const ct=document.getElementById('partsCountTitle');
+  if(ct)ct.textContent=`Parts — ${avail} Available`;
+  const el=document.getElementById('partsList');if(!el)return;
+  if(!list.length){el.innerHTML='<div class="empty-state"><div class="icon">🔩</div><p>No parts found. Add parts above.</p></div>';return;}
+  el.innerHTML=list.map(p=>{
+    const v=vehicles.find(x=>x.id===p.vehicleId);
+    const vn=v?`${v.year} ${v.make} ${v.model}`:'Unknown Vehicle';
+    const cc=p.condition==='Good'?'var(--green)':p.condition==='Fair'?'var(--gold)':'var(--rust-light)';
+    const sold=p.status==='sold';
+    return `<div style="background:var(--card-bg);border:1px solid var(--steel-border);border-left:4px solid ${sold?'var(--chrome-dim)':'var(--green)'};border-radius:10px;padding:14px;margin-bottom:10px;opacity:${sold?'0.65':'1'}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div style="flex:1">
+          <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px">${p.partName}</div>
+          <div style="font-size:12px;color:var(--chrome-dim);margin-top:2px">📍 ${vn}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;margin-left:10px">
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:${sold?'var(--chrome-dim)':'var(--green)'}">$${parseFloat(p.price).toFixed(2)}</div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:${sold?'var(--chrome-dim)':'var(--green)'}">${sold?'SOLD':'AVAILABLE'}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:11px;font-weight:700;color:${cc};background:rgba(0,0,0,0.3);padding:2px 8px;border-radius:4px;text-transform:uppercase">${p.condition}</span>
+          ${p.notes?`<span style="font-size:12px;color:var(--chrome-dim)">${p.notes}</span>`:''}
+          <span style="font-size:11px;color:var(--text-dim)">${p.dateAdded}</span>
+        </div>
+        ${!sold?`<button class="btn btn-secondary btn-sm" onclick="markPartSold('${p.id}')">Mark Sold</button>`:`<button class="btn btn-secondary btn-sm" onclick="markPartAvail('${p.id}')">Restore</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+window.markPartSold=async function(id){await updateDoc(doc(fs,'parts',id),{status:'sold'});showToast('Part marked sold');};
+window.markPartAvail=async function(id){await updateDoc(doc(fs,'parts',id),{status:'available'});showToast('Part restored');};
+
+// ── SALES ───────────────────────────────────────────────────
+function rebuildDropdowns(){
+  const sv=document.getElementById('saleVehicle');
+  if(sv){sv.innerHTML='<option value="">— Select Vehicle —</option>'+vehicles.filter(v=>v.status==='active').map(v=>`<option value="${v.id}">${v.year} ${v.make} ${v.model} (…${v.vin.slice(-4)})</option>`).join('');}
+  const sp=document.getElementById('salePart');
+  if(sp){sp.innerHTML='<option value="">— Select Part —</option>'+PARTS.map(p=>`<option>${p}</option>`).join('');}
+  buildPartVehicleDD();
+}
+window.addInvoiceLine=function(){
+  const vid=document.getElementById('saleVehicle').value;
+  const ps=document.getElementById('salePart').value;
+  const pc=document.getElementById('salePartCustom').value.trim();
+  const price=parseFloat(document.getElementById('salePrice').value);
+  const pn=pc||ps;
+  if(!pn){showToast('Select or type a part',true);return;}
+  if(!price||price<=0){showToast('Enter a valid price',true);return;}
+  currentInvoice.push({vehicleId:vid||null,partName:pn,price});
+  document.getElementById('salePart').value='';
+  document.getElementById('salePartCustom').value='';
+  document.getElementById('salePrice').value='';
+  renderInvoice();
+};
+function renderInvoice(){
+  const el=document.getElementById('invoiceItems');
+  if(!currentInvoice.length){el.innerHTML='';document.getElementById('invoiceTotalBar').style.display='none';return;}
+  const total=currentInvoice.reduce((s,i)=>s+i.price,0);
+  el.innerHTML=`<div style="background:var(--input-bg);border-radius:8px;padding:10px;border:1px solid var(--steel-border)">
+    ${currentInvoice.map((item,idx)=>`<div class="invoice-item">
+      <div><div style="font-weight:600">${item.partName}</div>${item.vehicleId?`<div style="font-size:11px;color:var(--chrome-dim)">${vname(item.vehicleId)}</div>`:''}</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:var(--green)">$${item.price.toFixed(2)}</div>
+        <button class="btn btn-secondary btn-sm" onclick="rmLine(${idx})" style="padding:4px 8px;font-size:16px">✕</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+  document.getElementById('invoiceTotalBar').style.display='flex';
+  document.getElementById('invoiceTotalAmt').textContent=`$${total.toFixed(2)}`;
+}
+window.rmLine=function(idx){currentInvoice.splice(idx,1);renderInvoice();};
+window.completeSale=async function(){
+  if(!currentInvoice.length){showToast('Add at least one item',true);return;}
+  setSyncStatus('syncing','Saving…');
+  await addDoc(collection(fs,'sales'),{
+    date:new Date().toLocaleDateString(),
+    customerName:document.getElementById('custName').value.trim()||'Walk-in',
+    customerPhone:document.getElementById('custPhone').value.trim(),
+    vehicleId:document.getElementById('saleVehicle').value||null,
+    items:[...currentInvoice],
+    total:currentInvoice.reduce((s,i)=>s+i.price,0),
+    createdAt:serverTimestamp()
+  });
+  currentInvoice=[];
+  ['custName','custPhone'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('saleVehicle').value='';
+  renderInvoice();showToast('✓ Sale recorded!');
+};
+function renderSaleHistory(){
+  const el=document.getElementById('saleHistory');if(!el)return;
+  if(!sales.length){el.innerHTML='<div class="empty-state"><div class="icon">💸</div><p>No sales yet.</p></div>';return;}
+  el.innerHTML=sales.slice(0,20).map(s=>`
+    <div style="background:var(--input-bg);border-radius:8px;padding:12px;margin-bottom:8px;border:1px solid var(--steel-border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div><div style="font-weight:600">${s.customerName}</div><div style="font-size:11px;color:var(--chrome-dim)">${s.date}${s.vehicleId?' · '+vname(s.vehicleId):''}</div></div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;color:var(--green)">$${(s.total||0).toFixed(2)}</div>
+      </div>
+      <div style="font-size:12px;color:var(--chrome-dim)">${(s.items||[]).map(i=>i.partName).join(', ')}</div>
+    </div>`).join('');
+}
+
+// ── SEARCH ──────────────────────────────────────────────────
+window.doSearch=function(){renderSearch(document.getElementById('searchInput').value);};
+function renderSearch(query){
+  const el=document.getElementById('searchResults');
+  const q=query.toLowerCase();
+  if(!q){el.innerHTML='<div class="empty-state"><div class="icon">🔎</div><p>Search VIN, make, model, year, part…</p></div>';return;}
+  const mv=vehicles.filter(v=>v.vin.toLowerCase().includes(q)||v.make.toLowerCase().includes(q)||v.model.toLowerCase().includes(q)||v.year.includes(q)||(v.location||'').toLowerCase().includes(q));
+  const mp=parts.filter(p=>{const v=vehicles.find(x=>x.id===p.vehicleId);const vn=v?`${v.year} ${v.make} ${v.model}`:'';return p.partName.toLowerCase().includes(q)||vn.toLowerCase().includes(q);});
+  let html='';
+  if(mv.length){
+    html+=`<div class="section-title" style="margin-bottom:10px">Vehicles (${mv.length})</div>`;
+    html+=mv.map(v=>{const rev=carRevenue(v.id),profit=rev-(v.purchasePrice||0);const bc=profit>0?'pos':profit<0?'neg':'zero';return `<div class="vehicle-card" onclick="openVehicle('${v.id}')"><div class="vc-header"><div><div class="vc-title">${v.year} ${v.make} ${v.model}</div><div class="vc-vin">${v.vin}</div></div><div class="profit-badge ${bc}">${profit>=0?'+':''}$${Math.abs(profit).toFixed(0)}</div></div><div style="font-size:12px;color:var(--chrome-dim)">${v.location||'No location'} · ${v.status}</div></div>`;}).join('');
+  }
+  if(mp.length){
+    html+=`<div class="section-title" style="margin:14px 0 10px">Parts (${mp.length})</div>`;
+    html+=mp.map(p=>{const v=vehicles.find(x=>x.id===p.vehicleId);const vn=v?`${v.year} ${v.make} ${v.model}`:'Unknown';const sold=p.status==='sold';return `<div style="background:var(--card-bg);border:1px solid var(--steel-border);border-left:4px solid ${sold?'var(--chrome-dim)':'var(--green)'};border-radius:8px;padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><div style="font-weight:600">${p.partName}</div><div style="color:${sold?'var(--chrome-dim)':'var(--green)'};font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px">$${parseFloat(p.price).toFixed(2)}</div></div><div style="font-size:12px;color:var(--chrome-dim);margin-top:4px">${vn} · ${p.condition} · ${sold?'SOLD':'AVAILABLE'}</div></div>`;}).join('');
+  }
+  if(!html)html=`<div class="empty-state"><div class="icon">🤷</div><p>No results for "${query}"</p></div>`;
+  el.innerHTML=html;
+}
+window.doSearch=function(){renderSearch(document.getElementById('searchInput').value);};
+
+// ── HELPERS ─────────────────────────────────────────────────
+function carRevenue(vid){return sales.filter(s=>s.vehicleId===vid).reduce((s,x)=>s+(x.total||0),0);}
+function vname(id){const v=vehicles.find(x=>x.id===id);return v?`${v.year} ${v.make} ${v.model}`:'Unknown';}
+function updateHeader(){
+  const rev=sales.reduce((s,x)=>s+(x.total||0),0);
+  const cost=vehicles.reduce((s,v)=>s+(v.purchasePrice||0),0);
+  const net=rev-cost;
+  document.getElementById('hTotalCars').textContent=vehicles.length;
+  document.getElementById('hTotalProfit').textContent=`${net>=0?'+':'-'}$${Math.abs(net).toFixed(0)}`;
+}
+function showToast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast'+(err?' error':'');
+  void t.offsetWidth;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+setSyncStatus('syncing','Connecting to Firebase…');
+</script>
+
+</body>
+</html>
